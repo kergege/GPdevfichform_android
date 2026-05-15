@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 export const APP_NAME = 'IVT Formation';
 export const APP_COMPANY = 'IVT Security — Groupe BARKENE';
 export const APP_TAGLINE = '« Construisons ensemble votre sécurité »';
