@@ -107,12 +107,13 @@ export default function HomeScreen() {
       const data = await response.json();
       const latestTag = data.tag_name?.replace(/^v/, '');
       if (latestTag && isNewerVersion(latestTag, APP_VERSION)) {
+        const apkUrl = data.assets?.find(a => a.name.endsWith('.apk'))?.browser_download_url;
         Alert.alert(
           '🆕 Mise à jour disponible',
           `Version ${latestTag} disponible\nVersion actuelle : ${APP_VERSION}`,
           [
             { text: 'Plus tard', style: 'cancel' },
-            { text: 'Télécharger', onPress: () => Linking.openURL(data.html_url) },
+            { text: 'Télécharger', onPress: () => Linking.openURL(apkUrl || data.html_url) },
           ]
         );
       }

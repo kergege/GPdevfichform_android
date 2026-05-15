@@ -4,6 +4,13 @@ import { APP_VERSION } from '../constants';
 
 const NOTES = [
   {
+    version: '1.4.1',
+    date: '15/05/2026',
+    changes: [
+      '🔗 Correctif : bouton "Télécharger" pointe désormais directement vers l\'APK',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '15/05/2026',
     changes: [
