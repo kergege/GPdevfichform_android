@@ -1,4 +1,4 @@
-import { cacheDirectory, copyAsync, documentDirectory, getInfoAsync, makeDirectoryAsync, writeAsStringAsync } from 'expo-file-system/legacy';
+import { cacheDirectory, copyAsync, deleteAsync, documentDirectory, getInfoAsync, makeDirectoryAsync, writeAsStringAsync } from 'expo-file-system/legacy';
 import { useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
@@ -51,8 +51,9 @@ export default function PreviewScreen() {
 
       setPdfUri(cacheUri);
 
-      // Effacer les signatures après génération
+      // Effacer signatures et autosave après génération
       clearSignatures();
+      try { await deleteAsync(documentDirectory + 'pending/autosave.json'); } catch {}
 
       Alert.alert('✅ PDF généré !', `${fileName}\n\nSauvegardé dans vos archives.`, [
         { text: 'Partager', onPress: () => sharePDF(cacheUri) },

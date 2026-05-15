@@ -1,10 +1,11 @@
-import { getInfoAsync, makeDirectoryAsync, writeAsStringAsync } from 'expo-file-system/legacy';
-import { documentDirectory } from 'expo-file-system/legacy';
+import { deleteAsync, documentDirectory, getInfoAsync, makeDirectoryAsync, writeAsStringAsync } from 'expo-file-system/legacy';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { AppState, Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useStore } from '../store';
 
 const PENDING_DIR = documentDirectory + 'pending/';
+const AUTOSAVE_FILE = PENDING_DIR + 'autosave.json';
 
 const SYSTEMES = ['Intrusion', 'Vidéosurveillance', 'Incendie', "Contrôle d'accès", 'Autres'];
 
@@ -12,6 +13,40 @@ export default function FormScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { formData, signatures, updateFormData } = useStore();
+  const appStateRef = useRef(AppState.currentState);
+
+  const autoSave = useCallback(async () => {
+    try {
+      const { formData: fd, signatures: sigs } = useStore.getState();
+      const dirInfo = await getInfoAsync(PENDING_DIR);
+      if (!dirInfo.exists) await makeDirectoryAsync(PENDING_DIR, { intermediates: true });
+      const data = { id: 'autosave', isAutosave: true, savedAt: new Date().toISOString(), formData: fd, signatures: sigs };
+      await writeAsStringAsync(AUTOSAVE_FILE, JSON.stringify(data));
+    } catch {}
+  }, []);
+
+  // Sauvegarde dès qu'un champ change (debounce 2s)
+  useEffect(() => {
+    const timer = setTimeout(autoSave, 2000);
+    return () => clearTimeout(timer);
+  }, [formData, autoSave]);
+
+  // Sauvegarde périodique toutes les 30s
+  useEffect(() => {
+    const interval = setInterval(autoSave, 30000);
+    return () => clearInterval(interval);
+  }, [autoSave]);
+
+  // Sauvegarde immédiate quand l'app passe en arrière-plan (veille)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (appStateRef.current === 'active' && nextState.match(/inactive|background/)) {
+        autoSave();
+      }
+      appStateRef.current = nextState;
+    });
+    return () => sub.remove();
+  }, [autoSave]);
 
   const savePending = async () => {
     try {
@@ -114,7 +149,7 @@ export default function FormScreen() {
           <Text style={styles.pendingBtnText}>💾  Sauvegarder en attente de signature</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.resetBtn} onPress={() => Alert.alert('Réinitialiser', 'Effacer tout le formulaire ?', [{ text: 'Annuler' }, { text: 'Oui', onPress: () => router.replace('/') }])}>
+        <TouchableOpacity style={styles.resetBtn} onPress={() => Alert.alert('Réinitialiser', 'Effacer tout le formulaire ?', [{ text: 'Annuler' }, { text: 'Oui', onPress: async () => { try { await deleteAsync(AUTOSAVE_FILE); } catch {} router.replace('/'); } }])}>
           <Text style={styles.resetBtnText}>🗑  Nouveau formulaire</Text>
         </TouchableOpacity>
 

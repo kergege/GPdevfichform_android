@@ -114,15 +114,22 @@ export default function PendingScreen() {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Text style={styles.cardIcon}>⏳</Text>
+                <Text style={styles.cardIcon}>{item.isAutosave ? '🔄' : '⏳'}</Text>
                 <View style={styles.cardInfo}>
-                  <Text style={styles.cardSite} numberOfLines={1}>
-                    {item.formData?.site || 'Sans titre'}{item.formData?.client ? ` — ${item.formData.client}` : ''}
-                  </Text>
+                  <View style={styles.cardTitleRow}>
+                    <Text style={styles.cardSite} numberOfLines={1}>
+                      {item.formData?.site || 'Sans titre'}{item.formData?.client ? ` — ${item.formData.client}` : ''}
+                    </Text>
+                    {item.isAutosave && (
+                      <View style={styles.autosaveBadge}>
+                        <Text style={styles.autosaveBadgeText}>AUTO</Text>
+                      </View>
+                    )}
+                  </View>
                   <Text style={styles.cardSysteme} numberOfLines={1}>
                     {item.formData?.systemes?.[0] || 'Système non défini'}
                   </Text>
-                  <Text style={styles.cardDate}>Sauvegardée le {formatDate(item.savedAt)}</Text>
+                  <Text style={styles.cardDate}>{item.isAutosave ? 'Sauvegarde auto' : 'Sauvegardée'} le {formatDate(item.savedAt)}</Text>
                 </View>
               </View>
 
@@ -160,6 +167,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06, shadowRadius: 4, elevation: 2,
     borderLeftWidth: 4, borderLeftColor: GOLD,
   },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
+  autosaveBadge: { backgroundColor: '#e8f0f8', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  autosaveBadgeText: { fontSize: 9, fontWeight: '800', color: '#1a3a5c' },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
   cardIcon: { fontSize: 26, marginRight: 12, marginTop: 2 },
   cardInfo: { flex: 1 },

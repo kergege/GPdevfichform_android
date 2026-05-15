@@ -4,6 +4,17 @@ import { APP_VERSION } from '../constants';
 
 const NOTES = [
   {
+    version: '1.4.0',
+    date: '15/05/2026',
+    changes: [
+      '💾 Nouveau : sauvegarde automatique à chaque champ rempli (délai 2s)',
+      '⏱️ Nouveau : sauvegarde automatique périodique toutes les 30 secondes',
+      '😴 Correctif : sauvegarde immédiate lors du passage en veille (anti-perte de données)',
+      '🔄 Nouveau : reprise automatique proposée si une fiche était en cours au démarrage',
+      '📋 Nouveau : log des crashs avec bouton "Envoyer logs" dans le pied de page',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '28/04/2026',
     changes: [

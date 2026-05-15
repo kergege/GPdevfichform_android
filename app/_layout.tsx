@@ -1,6 +1,10 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { initCrashLogger } from '../src/crashLogger';
 
 export default function RootLayout() {
+  useEffect(() => { initCrashLogger(); }, []);
+
   return (
     <Stack
       screenOptions={{

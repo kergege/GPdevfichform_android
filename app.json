@@ -2,7 +2,7 @@
   "expo": {
     "name": "IVT Formation",
     "slug": "ivtformation",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "scheme": "ivtformation",
     "userInterfaceStyle": "automatic",

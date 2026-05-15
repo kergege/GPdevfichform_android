@@ -1,8 +1,10 @@
-import { documentDirectory, getInfoAsync, readDirectoryAsync } from 'expo-file-system/legacy';
+import { cacheDirectory, deleteAsync, documentDirectory, getInfoAsync, readAsStringAsync, readDirectoryAsync, writeAsStringAsync } from 'expo-file-system/legacy';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import * as Sharing from 'expo-sharing';
 import { ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { clearCrashLog, readCrashLog } from '../src/crashLogger';
 
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/kergege/GPdevfichform_android/releases/latest';
 
@@ -19,7 +21,7 @@ import { useStore } from '../store';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { updateFormData, resetForm } = useStore();
+  const { updateFormData, resetForm, setFormData, setSignatures } = useStore();
   const [loading, setLoading] = useState(true);
   const [userName, setUserName] = useState('');
   const [pendingCount, setPendingCount] = useState(0);
@@ -119,9 +121,66 @@ export default function HomeScreen() {
     }
   };
 
-  const handleNouvelleFiche = () => {
+  const handleNouvelleFiche = async () => {
+    const autosaveFile = documentDirectory + 'pending/autosave.json';
+    try {
+      const info = await getInfoAsync(autosaveFile);
+      if (info.exists) {
+        Alert.alert(
+          '🔄 Fiche en cours trouvée',
+          'Une fiche était en cours d\'édition. Voulez-vous la reprendre ?',
+          [
+            { text: 'Nouvelle fiche', onPress: async () => {
+                try { await deleteAsync(autosaveFile); } catch {}
+                resetForm();
+                router.push('/form');
+              }
+            },
+            { text: 'Reprendre', onPress: async () => {
+                try {
+                  const raw = await readAsStringAsync(autosaveFile);
+                  const data = JSON.parse(raw);
+                  setFormData(data.formData);
+                  setSignatures(data.signatures || {});
+                  await deleteAsync(autosaveFile);
+                } catch {}
+                router.push('/form');
+              }
+            },
+          ]
+        );
+        return;
+      }
+    } catch {}
     resetForm();
     router.push('/form');
+  };
+
+  const handleSendLogs = async () => {
+    const log = await readCrashLog();
+    if (!log || log.trim() === '') {
+      Alert.alert('Logs', 'Aucun crash enregistré. 👍');
+      return;
+    }
+    Alert.alert(
+      '📋 Crash logs',
+      `${log.length} octets de logs disponibles.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Effacer', style: 'destructive', onPress: clearCrashLog },
+        { text: 'Envoyer', onPress: async () => {
+            try {
+              const tempFile = cacheDirectory + 'crash_log.txt';
+              await writeAsStringAsync(tempFile, log);
+              await Sharing.shareAsync(tempFile, {
+                mimeType: 'text/plain',
+                dialogTitle: 'Envoyer les logs à g.panvert@barkene.fr',
+              });
+            } catch (e) { Alert.alert('Erreur', e.message); }
+          }
+        },
+      ]
+    );
   };
 
   const handleArchives = () => {
@@ -183,6 +242,9 @@ export default function HomeScreen() {
 
       <View style={styles.footer}>
         <Text style={styles.version}>v{APP_VERSION}</Text>
+        <TouchableOpacity onPress={handleSendLogs}>
+          <Text style={styles.logsBtn}>📋 Envoyer logs crash</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -252,6 +314,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6, alignItems: 'center',
   },
   testBannerText: { fontSize: 12, fontWeight: '700', color: '#856404' },
-  footer: { paddingVertical: 16, alignItems: 'center' },
-  version: { fontSize: 11, color: '#aaa', marginTop: 4 },
+  footer: { paddingVertical: 12, alignItems: 'center' },
+  version: { fontSize: 11, color: '#aaa', marginBottom: 4 },
+  logsBtn: { fontSize: 11, color: '#bbb', textDecorationLine: 'underline' },
 });
