@@ -1,7 +1,19 @@
-import { useRouter } from 'expo-router';
+import { documentDirectory, getInfoAsync, readDirectoryAsync } from 'expo-file-system/legacy';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, BackHandler, Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, BackHandler, Image, Linking, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+const GITHUB_RELEASES_API = 'https://api.github.com/repos/kergege/GPdevfichform_android/releases/latest';
+
+const isNewerVersion = (latest, current) => {
+  const parse = v => v.split('.').map(Number);
+  const [lMaj, lMin, lPatch] = parse(latest);
+  const [cMaj, cMin, cPatch] = parse(current);
+  if (lMaj !== cMaj) return lMaj > cMaj;
+  if (lMin !== cMin) return lMin > cMin;
+  return lPatch > cPatch;
+};
 import { APP_TAGLINE, APP_VERSION, LAST_VERSION_KEY, SESSION_KEY } from '../constants';
 import { useStore } from '../store';
 
@@ -10,6 +22,7 @@ export default function HomeScreen() {
   const { updateFormData, resetForm } = useStore();
   const [loading, setLoading] = useState(true);
   const [userName, setUserName] = useState('');
+  const [pendingCount, setPendingCount] = useState(0);
   const appState = useRef(AppState.currentState);
 
   useEffect(() => {
@@ -45,6 +58,8 @@ export default function HomeScreen() {
       if (lastVersion && lastVersion !== APP_VERSION) {
         setTimeout(() => router.push('/patchnotes'), 300);
       }
+
+      checkForUpdate();
     } catch (e) {
       router.replace('/login');
     }
@@ -67,6 +82,41 @@ export default function HomeScreen() {
         },
       ]
     );
+  };
+
+  const loadPendingCount = async () => {
+    try {
+      const dir = documentDirectory + 'pending/';
+      const dirInfo = await getInfoAsync(dir);
+      if (!dirInfo.exists) { setPendingCount(0); return; }
+      const files = await readDirectoryAsync(dir);
+      setPendingCount(files.filter(f => f.endsWith('.json')).length);
+    } catch {
+      setPendingCount(0);
+    }
+  };
+
+  useFocusEffect(useCallback(() => { loadPendingCount(); }, []));
+
+  const checkForUpdate = async () => {
+    try {
+      const response = await fetch(GITHUB_RELEASES_API);
+      if (!response.ok) return;
+      const data = await response.json();
+      const latestTag = data.tag_name?.replace(/^v/, '');
+      if (latestTag && isNewerVersion(latestTag, APP_VERSION)) {
+        Alert.alert(
+          '🆕 Mise à jour disponible',
+          `Version ${latestTag} disponible\nVersion actuelle : ${APP_VERSION}`,
+          [
+            { text: 'Plus tard', style: 'cancel' },
+            { text: 'Télécharger', onPress: () => Linking.openURL(data.html_url) },
+          ]
+        );
+      }
+    } catch {
+      // Silencieux si hors ligne ou erreur réseau
+    }
   };
 
   const handleNouvelleFiche = () => {
@@ -100,11 +150,26 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.testBanner}>
+        <Text style={styles.testBannerText}>⚠️  Version test — non officielle</Text>
+      </View>
+
       <View style={styles.body}>
         <Text style={styles.welcome}>Bonjour, <Text style={styles.welcomeName}>{userName}</Text></Text>
 
         <TouchableOpacity style={styles.btnMain} onPress={handleNouvelleFiche}>
           <Text style={styles.btnMainText}>➕  Nouvelle Fiche</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.btnPending} onPress={() => router.push('/pending')}>
+          <View style={styles.btnPendingInner}>
+            <Text style={styles.btnPendingText}>⏳  Fiches en attente de signature</Text>
+            {pendingCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{pendingCount}</Text>
+              </View>
+            )}
+          </View>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.btnSecondary} onPress={handleArchives}>
@@ -158,6 +223,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3, shadowRadius: 8, elevation: 5,
   },
   btnMainText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  btnPending: {
+    backgroundColor: '#fff', borderWidth: 1.5, borderColor: GOLD,
+    paddingVertical: 14, paddingHorizontal: 24, borderRadius: 12,
+    width: '100%', marginBottom: 12,
+  },
+  btnPendingInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  btnPendingText: { color: BLUE, fontSize: 15, fontWeight: '600' },
+  badge: {
+    backgroundColor: GOLD, borderRadius: 10, minWidth: 20, height: 20,
+    alignItems: 'center', justifyContent: 'center', marginLeft: 8, paddingHorizontal: 5,
+  },
+  badgeText: { color: BLUE, fontSize: 11, fontWeight: '800' },
   btnSecondary: {
     backgroundColor: '#fff', borderWidth: 1.5, borderColor: BLUE,
     paddingVertical: 14, paddingHorizontal: 40, borderRadius: 12,
@@ -170,6 +247,11 @@ const styles = StyleSheet.create({
     width: '100%', alignItems: 'center', marginTop: 8,
   },
   btnLogoutText: { color: '#888', fontSize: 14 },
+  testBanner: {
+    backgroundColor: '#fff3cd', borderBottomWidth: 1, borderBottomColor: '#f0c040',
+    paddingVertical: 6, alignItems: 'center',
+  },
+  testBannerText: { fontSize: 12, fontWeight: '700', color: '#856404' },
   footer: { paddingVertical: 16, alignItems: 'center' },
   version: { fontSize: 11, color: '#aaa', marginTop: 4 },
 });

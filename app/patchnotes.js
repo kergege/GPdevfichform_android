@@ -4,6 +4,17 @@ import { APP_VERSION } from '../constants';
 
 const NOTES = [
   {
+    version: '1.3.0',
+    date: '28/04/2026',
+    changes: [
+      '💾 Nouveau : "Sauvegarder en attente de signature" depuis le formulaire',
+      '⏳ Nouveau : écran "Fiches en attente de signature" accessible depuis l\'accueil',
+      '🔢 Nouveau : badge sur l\'accueil indiquant le nombre de fiches en attente',
+      '↩️ Nouveau : reprise d\'une fiche en attente avec données et signatures conservées',
+      '⚠️ Nouveau : bandeau "Version test — non officielle" sur l\'écran d\'accueil',
+    ],
+  },
+  {
     version: '1.2.3',
     date: '27/04/2026',
     changes: [

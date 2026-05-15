@@ -15,6 +15,7 @@ export default function RootLayout() {
       <Stack.Screen name="signature" options={{ title: 'Signature' }} />
       <Stack.Screen name="preview" options={{ title: 'Aperçu & Téléchargement' }} />
       <Stack.Screen name="archives" options={{ title: 'Fiches sauvegardées' }} />
+      <Stack.Screen name="pending" options={{ title: 'Fiches en attente de signature' }} />
       <Stack.Screen name="patchnotes" options={{ title: 'Notes de version' }} />
     </Stack>
   );

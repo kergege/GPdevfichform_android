@@ -1,6 +1,10 @@
+import { getInfoAsync, makeDirectoryAsync, writeAsStringAsync } from 'expo-file-system/legacy';
+import { documentDirectory } from 'expo-file-system/legacy';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useStore } from '../store';
+
+const PENDING_DIR = documentDirectory + 'pending/';
 
 const SYSTEMES = ['Intrusion', 'Vidéosurveillance', 'Incendie', "Contrôle d'accès", 'Autres'];
 
@@ -8,6 +12,21 @@ export default function FormScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const { formData, signatures, updateFormData } = useStore();
+
+  const savePending = async () => {
+    try {
+      const dirInfo = await getInfoAsync(PENDING_DIR);
+      if (!dirInfo.exists) await makeDirectoryAsync(PENDING_DIR, { intermediates: true });
+      const id = Date.now().toString();
+      const data = { id, savedAt: new Date().toISOString(), formData, signatures };
+      await writeAsStringAsync(PENDING_DIR + id + '.json', JSON.stringify(data));
+      Alert.alert('Sauvegardé', 'La fiche est enregistrée en attente de signature.', [
+        { text: 'OK', onPress: () => router.replace('/') },
+      ]);
+    } catch (e) {
+      Alert.alert('Erreur', e.message);
+    }
+  };
 
   const selectSysteme = (sys) => {
     updateFormData({ systemes: [sys] });
@@ -91,6 +110,10 @@ export default function FormScreen() {
           <Text style={styles.generateBtnText}>📄  Générer le PDF</Text>
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.pendingBtn} onPress={savePending}>
+          <Text style={styles.pendingBtnText}>💾  Sauvegarder en attente de signature</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.resetBtn} onPress={() => Alert.alert('Réinitialiser', 'Effacer tout le formulaire ?', [{ text: 'Annuler' }, { text: 'Oui', onPress: () => router.replace('/') }])}>
           <Text style={styles.resetBtnText}>🗑  Nouveau formulaire</Text>
         </TouchableOpacity>
@@ -158,6 +181,8 @@ const styles = StyleSheet.create({
   formateurBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   generateBtn: { backgroundColor: GOLD, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
   generateBtnText: { color: '#1a3a5c', fontSize: 17, fontWeight: '800' },
+  pendingBtn: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: BLUE, borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
+  pendingBtnText: { color: BLUE, fontSize: 14, fontWeight: '600' },
   resetBtn: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#dde3ea', borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 8 },
   resetBtnText: { color: '#888', fontSize: 14 },
 });

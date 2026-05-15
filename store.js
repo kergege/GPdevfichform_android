@@ -14,6 +14,7 @@ export const useStore = create((set, get) => ({
   setFormData: (data) => set({ formData: data }),
   updateFormData: (partial) => set((state) => ({ formData: { ...state.formData, ...partial } })),
   addSignature: (key, value) => set((state) => ({ signatures: { ...state.signatures, [key]: value } })),
+  setSignatures: (signatures) => set({ signatures }),
   clearSignatures: () => set({ signatures: {} }),
   resetForm: () => set((state) => ({
     formData: {
